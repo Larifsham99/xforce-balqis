@@ -1,4 +1,7 @@
-import json,html
+import json,html,sys
+THEME=sys.argv[1] if len(sys.argv)>1 else "a"
+ACT={"a":"#FFE14D","b":"#E60012","c":"#FFFFFF"}[THEME]
+INA={"a":"#FFFFFF","b":"#111111","c":"#BFBFBF"}[THEME]
 SP="./"
 SEG=json.load(open(SP+"seg.json")); W=json.load(open(SP+"words.json")); TR=json.load(open(SP+"tracks.json"))
 K=1.5; FPS=30000/1001
@@ -41,8 +44,8 @@ for i,c in enumerate(chunks):
   cap_html.append(f'<div class="cap clip" id="{cid}" data-start="{s:.3f}" data-duration="{e-s:.3f}"><div class="capin">{spans}</div></div>')
   tlj.append(f'tl.fromTo("#{cid} .capin",{{scale:0.82,opacity:0}},{{scale:1,opacity:1,duration:0.12,ease:"back.out(2.5)"}},{s:.3f});')
   for j,x in enumerate(c):
-    tlj.append(f'tl.set("#{cid}w{j}",{{color:"#FFE14D",scale:1.08}},{x[0]:.3f});')
-    if j+1<len(c): tlj.append(f'tl.set("#{cid}w{j}",{{color:"#FFFFFF",scale:1}},{c[j+1][0]:.3f});')
+    tlj.append(f'tl.set("#{cid}w{j}",{{color:"{ACT}",scale:1.08}},{x[0]:.3f});')
+    if j+1<len(c): tlj.append(f'tl.set("#{cid}w{j}",{{color:"{INA}",scale:1}},{c[j+1][0]:.3f});')
 # ---- tracking boxes: name, label, kind, out-time window (via source video time window)
 BOX=[("xforce","ULTIMATE · ADA TULISAN XFORCE","ok",11.0,15.5),
      ("urban_bonet","URBAN · KOSONG","no",19.8,21.62),
@@ -91,6 +94,52 @@ tlj.append(f'tl.to("#end .cta",{{scale:1.05,duration:0.45,yoyo:true,repeat:5,eas
 sfx.append(("whoosh",VID)); sfx.append(("ding",VID+1.3))
 SFXD={"pop":(0.12,0.45),"whoosh":(0.45,0.35),"ding":(0.5,0.35)}
 sfx_html="\n".join(f'<audio id="sfx{i}" class="clip" src="assets/{k}.wav" data-start="{t:.3f}" data-duration="{SFXD[k][0]}" data-volume="{SFXD[k][1]}"></audio>' for i,(k,t) in enumerate(sfx))
+HOOK={"a":'<div class="l1">2 XFORCE · WARNA SAMA</div><div class="l2">BOLEH TEKA MANA SATU URBAN?</div>',
+ "b":'<div class="l1">KUIZ 3 SAAT</div><div class="l2">MANA SATU <u>URBAN</u>?</div>',
+ "c":'<div class="l1">Warna sama. Harga lain.</div><div class="l2">URBAN <i>vs</i> ULTIMATE</div>'}[THEME]
+TCSS={"a":"","b":"""
+.capin{font:900 60px/1.25 Mont;-webkit-text-stroke:0;text-shadow:none;color:#111;background:#fff;padding:10px 26px;border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.capin .w{color:#111}
+#hook .l1{background:#E60012;color:#fff;font:900 48px Mont;border-radius:40px;padding:12px 34px}
+#hook .l2{color:#fff;font:400 128px/1 Anton;-webkit-text-stroke:5px #000}
+#hook .l2 u{text-decoration:none;color:#FFE14D}
+#hook .opt{margin-top:34px;display:flex;gap:300px;justify-content:center}
+#hook .opt span{width:130px;height:130px;border-radius:50%;background:#E60012;border:8px solid #fff;color:#fff;font:400 84px/114px Anton;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.trk .frame{border:6px solid #E60012;border-radius:999px;box-shadow:0 0 0 6px rgba(255,255,255,.85),0 0 30px rgba(230,0,18,.7)}
+.trk .c,.trk .scan{display:none}
+.trk .tag{background:#E60012;color:#fff;border-radius:40px;padding:10px 22px;font:900 34px Mont}
+.trk.urb .frame{border-color:#3BA4FF;box-shadow:0 0 0 6px rgba(255,255,255,.85),0 0 30px rgba(59,164,255,.7)} .trk.urb .tag{background:#3BA4FF}
+.trk.no .frame{border-style:dashed}
+.lbl{border-radius:50px}.lbl .k{background:#E60012;font-size:44px}.lbl .t{background:#fff}.lbl .n{background:#E60012;color:#fff}
+#chip{background:#E60012;border:0}#chip b{color:#fff}
+#end .card{background:rgba(230,0,18,.92);border:6px solid #fff}#end h2 em{color:#fff;text-decoration:underline}
+#end .ic{background:#fff}
+#same em{color:#FFE14D}
+""","c":"""
+#base{filter:saturate(.85) contrast(1.08) brightness(.97)}
+#stage::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(0,0,0,.55));pointer-events:none}
+.capin{color:#BFBFBF;font:700 58px/1.2 Mont;letter-spacing:2px;-webkit-text-stroke:0;text-shadow:0 2px 12px rgba(0,0,0,.85),0 0 2px #000}
+.capin .w{color:#BFBFBF}
+#hook{top:300px}
+#hook .l1{background:none;font:600 44px Mont;letter-spacing:3px;color:#fff;text-shadow:0 2px 10px #000}
+#hook .l2{font:400 120px/1 Anton;color:#fff;-webkit-text-stroke:0;text-shadow:0 6px 30px rgba(0,0,0,.7);letter-spacing:2px}
+#hook .l2 i{font-style:normal;color:#E60012;font-size:80px;vertical-align:middle}
+.trk .frame{border:2px solid rgba(255,255,255,.7);border-radius:4px;box-shadow:none}
+.trk .c{border-color:#fff;border-width:4px;width:28px;height:28px;border-radius:0!important}
+.trk .scan{display:none}
+.trk .tag{background:rgba(15,15,18,.78);color:#fff;font:700 30px Mont;letter-spacing:2px;border-left:6px solid #E60012;border-radius:2px;padding:10px 18px}
+.trk.no .tag,.trk.urb .tag{background:rgba(15,15,18,.78);color:#fff}
+.trk.no .frame,.trk.urb .frame{border-color:rgba(255,255,255,.7);box-shadow:none}.trk.no .c,.trk.urb .c{border-color:#fff}
+.trk.urb .tag{border-left-color:#3BA4FF}
+.lbl{box-shadow:none;border-radius:0;background:linear-gradient(90deg,rgba(0,0,0,.6) 70%,transparent);padding:0 60px 0 18px;margin-left:-18px}.lbl .k{background:none;font:400 64px Anton;color:#FF2A3A;padding-left:0}
+.lbl .t{background:none;color:#fff;font:700 40px Mont;letter-spacing:3px;text-shadow:0 2px 10px #000;border-left:2px solid rgba(255,255,255,.6)}
+.lbl .n{background:none;color:rgba(255,255,255,.7)}
+#chip{background:rgba(0,0,0,.45);border:0;border-radius:0;font:600 28px Mont;letter-spacing:3px;text-shadow:0 2px 8px #000}#chip b{color:#E60012}
+#same{font-size:96px;-webkit-text-stroke:0;text-shadow:0 6px 30px rgba(0,0,0,.7)}#same em{color:#fff;border-bottom:8px solid #E60012}
+#end .card{background:rgba(255,255,255,.94);border:0;border-radius:6px}#end h2{color:#111}#end h2 em{color:#E60012}
+#end .row{color:#111}#end .ic{background:#111;color:#fff}#end .row2 .ic{background:#E60012;color:#fff}
+#end .cta .q{-webkit-text-stroke:0;text-shadow:0 6px 30px #000}#end .cta .q .u{color:#fff}#end .cta .q .x{color:#E60012}
+"""}[THEME]
 H=f'''<!doctype html>
 <html lang="ms" data-resolution="portrait">
 <head><meta charset="UTF-8"/><meta name="viewport" content="width=1080, height=1920"/>
@@ -139,8 +188,12 @@ html,body{{width:1080px;height:1920px;overflow:hidden;background:#000}}
 #end .cta{{position:absolute;left:70px;width:860px;top:1010px;text-align:center}}
 #end .cta .q{{font:400 84px/1.05 Anton;color:#fff;-webkit-text-stroke:3px #000;paint-order:stroke fill}}
 #end .cta .q .u{{color:var(--b)}} #end .cta .q .x{{color:var(--y)}}
-#end .cta .s{{margin-top:26px;display:inline-block;font:800 40px Mont;color:#111;background:#fff;padding:14px 30px;border-radius:40px}}
+#end .cta .s{{margin-top:26px;display:inline-block;white-space:nowrap;font:800 34px Mont;color:#111;background:#fff;padding:14px 30px;border-radius:40px}}
+#end .cta .s .plus{{display:inline-flex;width:46px;height:46px;border-radius:50%;background:#FE2C55;color:#fff;align-items:center;justify-content:center;font:900 40px Mont;margin-right:12px;vertical-align:middle}}
+#end .cta .s b{{color:#FE2C55}}
+#end .cta .s2{{margin-top:16px;font:700 34px Mont;color:#fff;text-shadow:0 2px 8px #000}}
 #guides{{position:absolute;inset:0;pointer-events:none;display:none}}
+{TCSS}
 </style></head>
 <body>
 <div id="root" data-composition-id="main" data-start="0" data-duration="{TOTAL}" data-width="1080" data-height="1920">
@@ -149,8 +202,8 @@ html,body{{width:1080px;height:1920px;overflow:hidden;background:#000}}
     <video id="base" class="clip" src="assets/base.mp4" data-start="0" data-duration="{VID}" data-has-audio="true" playsinline></video>
     {"".join(box_html)}
   </div>
-  <div id="hook" class="clip" data-start="0" data-duration="3.4"><div class="l1">2 XFORCE · WARNA SAMA</div><div class="l2">BOLEH TEKA MANA SATU URBAN?</div></div>
-  <div id="chip" class="clip" data-start="3.4" data-duration="{VID-3.4:.3f}">EP 1 · <b>URBAN</b> vs <b>ULTIMATE</b></div>
+  <div id="hook" class="clip" data-start="0" data-duration="3.4">{HOOK}</div>
+  <div id="chip" class="clip" data-start="3.4" data-duration="{VID-3.4:.3f}"><b>EP 1</b> · Faridah Mitsubishi Perak</div>
   {"".join(lbl_html)}
   <div id="same" class="clip" data-start="{same:.3f}" data-duration="{VID-same:.3f}">YANG LAIN?<br/><em>SEMUA SAMA!</em></div>
   {"".join(cap_html)}
@@ -159,7 +212,7 @@ html,body{{width:1080px;height:1920px;overflow:hidden;background:#000}}
       <div class="row row0"><span class="ic">1</span>Tulisan XFORCE di bonet</div>
       <div class="row row1"><span class="ic">2</span>Spoiler belakang</div>
       <div class="row row2"><span class="ic">✔</span>Bentuk, lampu, rupa: sama</div></div>
-    <div class="cta"><div class="q">KOMEN: <span class="u">URBAN</span> ATAU <span class="x">ULTIMATE</span>?</div><div class="s">Follow untuk episod seterusnya!</div></div>
+    <div class="cta"><div class="q">KOMEN: <span class="u">URBAN</span> ATAU <span class="x">ULTIMATE</span>?</div><div class="s"><span class="plus">+</span> FOLLOW <b>Faridah Mitsubishi Perak</b></div><div class="s2">untuk episod seterusnya</div></div>
   </div>
   {sfx_html}
 </div>
@@ -171,6 +224,6 @@ window.__timelines["main"]=tl;
 tl.seek(0);
 </script>
 </body></html>'''
-open(SP+"hf/ep1/index.html","w").write(H)
+open(SP+f"hf/ep1{'' if THEME=='a' else '_'+THEME}/index.html","w").write(H)
 print("VID",VID,"TOTAL",TOTAL,"chunks",len(chunks),"lines",len(tlj))
 for c in chunks: print(c[0][0], " ".join(x[2] for x in c))
