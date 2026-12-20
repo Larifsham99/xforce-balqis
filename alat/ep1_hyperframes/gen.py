@@ -7,6 +7,8 @@ SEG=json.load(open(SP+"seg.json")); W=json.load(open(SP+"words.json")); TR=json.
 K=1.5; FPS=30000/1001
 starts=[];acc=0
 for a,b,v in SEG: starts.append(acc); acc+=b-a
+ZM=[([1.0,1.07][i%2],921.6) for i in range(len(SEG))]
+if THEME=='c': ZM[2]=(1.2,1920.0)
 VID=round(acc,3); END=4.6; TOTAL=round(VID+END,2)
 def a2o(t):
   for s,(a,b,v) in zip(starts,SEG):
@@ -47,24 +49,51 @@ for i,c in enumerate(chunks):
     tlj.append(f'tl.set("#{cid}w{j}",{{color:"{ACT}",scale:1.08}},{x[0]:.3f});')
     if j+1<len(c): tlj.append(f'tl.set("#{cid}w{j}",{{color:"{INA}",scale:1}},{c[j+1][0]:.3f});')
 # ---- tracking boxes: name, label, kind, out-time window (via source video time window)
-BOX=[("xforce","ULTIMATE · ADA TULISAN XFORCE","ok",11.0,15.5),
-     ("urban_bonet","URBAN · KOSONG","no",19.8,21.62),
-     ("spoiler_ult","SPOILER BELAKANG · ULTIMATE","ok",30.4,32.93),
-     ("urban_h","URBAN","urb",44.6,46.15),
-     ("ult_h","ULTIMATE · ADA SPOILER","ok",46.2,49.42),
-     ("ult_k","ULTIMATE · SPOILER","ok",52.0,56.55)]
-box_html=[];sfx=[]
-for n,(name,label,kind,t0,t1) in enumerate(BOX):
-  d=TR[name]; pts=[(v2o(t),b) for t,b in zip(d["t"],d["b"]) if t0<=t<=t1 and v2o(t) is not None]
+if THEME=="c":
+  TR=json.load(open(SP+"tracks_s.json"))
+  BOX=[(["xforce"],"ULTIMATE · TULISAN XFORCE","ok",11.0,15.5),
+       (["urban_bonet"],"URBAN · TIADA TULISAN","no",19.8,20.9),
+       (["spoiler_ult"],"ULTIMATE · SPOILER BELAKANG","ok",30.4,32.6),
+       (["urban_h"],"URBAN","urb",44.6,46.15),
+       (["ult_h","ult_h2"],"ULTIMATE · SPOILER","ok",46.2,49.42),
+       (["ult_k"],"ULTIMATE · SPOILER","ok",52.0,56.55)]
+else:
+  BOX=[([n],l,k,a,b) for n,l,k,a,b in [("xforce","ULTIMATE · ADA TULISAN XFORCE","ok",11.0,15.5),
+     ("urban_bonet","URBAN · KOSONG","no",19.8,21.62),("spoiler_ult","SPOILER BELAKANG · ULTIMATE","ok",30.4,32.93),
+     ("urban_h","URBAN","urb",44.6,46.15),("ult_h","ULTIMATE · ADA SPOILER","ok",46.2,49.42),("ult_k","ULTIMATE · SPOILER","ok",52.0,56.55)]]
+box_html=[];sfx=[];tag_html=[]
+for n,(names,label,kind,t0,t1) in enumerate(BOX):
+  pts=[]
+  for name in names:
+    d=TR[name]; pts+=[(v2o(t),b) for t,b in zip(d["t"],d["b"]) if t0<=t<=t1 and v2o(t) is not None]
   pts.sort(); s=pts[0][0]; e=pts[-1][0]+1/FPS
   bid=f"box{n}"
-  box_html.append(f'<div class="trk clip {kind}" id="{bid}" data-start="{s:.3f}" data-duration="{e-s:.3f}"><div class="frame"><i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i><div class="scan"></div></div><div class="tag">{html.escape(label)}</div></div>')
+  tagin="" if THEME=="c" else f'<div class="tag"><span>{html.escape(label)}</span></div>'
+  box_html.append(f'<div class="trk clip {kind}" id="{bid}" data-start="{s:.3f}" data-duration="{e-s:.3f}"><div class="frame"><i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i><div class="scan"></div></div>{tagin}</div>')
+  if THEME=="c":
+    tag_html.append(f'<div class="tagx clip {kind}" id="tag{n}" data-start="{s:.3f}" data-duration="{e-s:.3f}"><span>{html.escape(label)}</span></div>')
+    TW=len(label)*21.5+48; TH=52
+    zoom_at=lambda t:ZM[max(i for i,st in enumerate(starts) if st<=t+1e-6)]
+    for t,(x,y,w,h) in pts:
+      z,oy=zoom_at(t); X=540+z*(x*K-12-540); Y=oy+z*(y*K-12-oy)
+      tx=X; ty=Y-TH-14
+      ty=min(max(ty,300),1040-TH)
+      xmax=(888 if ty+TH<=840 else 780)-TW
+      tx=min(max(tx,124),xmax)
+      tlj.append(f'tl.set("#tag{n}",{{x:{tx:.1f},y:{ty:.1f},force3D:true}},{t:.3f});')
   for t,(x,y,w,h) in pts:
-    X,Y,Wd,H=x*K,y*K,w*K,h*K; pad=10
-    tlj.append(f'tl.set("#{bid}",{{x:{X-pad:.0f},y:{Y-pad:.0f},width:{Wd+2*pad:.0f},height:{H+2*pad:.0f}}},{t:.3f});')
-  tlj.append(f'tl.fromTo("#{bid} .frame",{{scale:1.35,opacity:0}},{{scale:1,opacity:1,duration:0.25,ease:"power3.out"}},{s:.3f});')
-  tlj.append(f'tl.fromTo("#{bid} .tag",{{y:14,opacity:0}},{{y:0,opacity:1,duration:0.2,ease:"power2.out"}},{s+0.12:.3f});')
-  tlj.append(f'tl.fromTo("#{bid} .scan",{{y:0}},{{y:"100%",duration:{min(1.2,e-s-0.1):.2f},ease:"none"}},{s:.3f});')
+    X,Y,Wd,H=x*K,y*K,w*K,h*K; pad=12
+    tlj.append(f'tl.set("#{bid}",{{x:{X-pad:.1f},y:{Y-pad:.1f},width:{Wd+2*pad:.1f},height:{H+2*pad:.1f},force3D:true}},{t:.3f});')
+  if THEME=="c":
+    tlj.append(f'tl.fromTo("#{bid} .frame",{{opacity:0}},{{opacity:1,duration:0.3,ease:"power2.out"}},{s:.3f});')
+    tlj.append(f'tl.fromTo("#{bid} .c",{{scale:1.6,opacity:0}},{{scale:1,opacity:1,duration:0.35,ease:"power3.out",stagger:0.04}},{s:.3f});')
+    tlj.append(f'tl.fromTo("#tag{n} span",{{yPercent:110}},{{yPercent:0,duration:0.35,ease:"power3.out"}},{s+0.15:.3f});')
+    tlj.append(f'tl.fromTo("#tag{n}",{{opacity:0}},{{opacity:1,duration:0.2}},{s+0.15:.3f});')
+    tlj.append(f'tl.to("#{bid} .frame, #tag{n}",{{opacity:0,duration:0.22,ease:"power1.in"}},{e-0.24:.3f});')
+  else:
+    tlj.append(f'tl.fromTo("#{bid} .frame",{{scale:1.35,opacity:0}},{{scale:1,opacity:1,duration:0.25,ease:"power3.out"}},{s:.3f});')
+    tlj.append(f'tl.fromTo("#{bid} .tag",{{y:14,opacity:0}},{{y:0,opacity:1,duration:0.2,ease:"power2.out"}},{s+0.12:.3f});')
+    tlj.append(f'tl.fromTo("#{bid} .scan",{{y:0}},{{y:"100%",duration:{min(1.2,e-s-0.1):.2f},ease:"none"}},{s:.3f});')
   sfx.append(("pop",s))
 # ---- titles / labels
 sec=[("lbl1","BEZA #1","TULISAN XFORCE",a2o(10.58),a2o(21.6)),
@@ -78,9 +107,9 @@ same=a2o(57.27)
 tlj.append(f'tl.fromTo("#same",{{scale:0.4,opacity:0}},{{scale:1,opacity:1,duration:0.3,ease:"back.out(2)"}},{same:.3f});')
 sfx.append(("ding",same))
 # zoom punch per segment (jump-cut masking)
-for i,s in enumerate(starts):
-  z=[1.0,1.07][i%2]
-  tlj.append(f'tl.set("#stage",{{scale:{z}}},{s:.3f});')
+for i,s0 in enumerate(starts):
+  z,oy=ZM[i]
+  tlj.append(f'tl.set("#stage",{{scale:{z},transformOrigin:"50% {oy}px"}},{s0:.3f});')
 # hook
 tlj.append('tl.fromTo("#hook .l1",{y:-60,opacity:0},{y:0,opacity:1,duration:0.3,ease:"power3.out"},0.05);')
 tlj.append('tl.fromTo("#hook .l2",{scale:0.6,opacity:0},{scale:1,opacity:1,duration:0.35,ease:"back.out(2.2)"},0.35);')
@@ -117,28 +146,49 @@ TCSS={"a":"","b":"""
 #same em{color:#FFE14D}
 ""","c":"""
 #base{filter:saturate(.85) contrast(1.08) brightness(.97)}
-#stage::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(0,0,0,.55));pointer-events:none}
+#stage::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(0,0,0,.55)),linear-gradient(180deg,rgba(0,0,0,.35) 0,transparent 26%,transparent 50%,rgba(0,0,0,.55) 66%,rgba(0,0,0,.55) 100%);pointer-events:none}
+.cap{top:1130px}
 .capin{color:#BFBFBF;font:700 58px/1.2 Mont;letter-spacing:2px;-webkit-text-stroke:0;text-shadow:0 2px 12px rgba(0,0,0,.85),0 0 2px #000}
 .capin .w{color:#BFBFBF}
 #hook{top:300px}
-#hook .l1{background:none;font:600 44px Mont;letter-spacing:3px;color:#fff;text-shadow:0 2px 10px #000}
+#hook .l1{background:rgba(14,14,16,.7);font:600 44px Mont;letter-spacing:3px;color:#fff;padding:10px 24px;border-radius:2px}
 #hook .l2{font:400 120px/1 Anton;color:#fff;-webkit-text-stroke:0;text-shadow:0 6px 30px rgba(0,0,0,.7);letter-spacing:2px}
-#hook .l2 i{font-style:normal;color:#E60012;font-size:80px;vertical-align:middle}
-.trk .frame{border:2px solid rgba(255,255,255,.7);border-radius:4px;box-shadow:none}
-.trk .c{border-color:#fff;border-width:4px;width:28px;height:28px;border-radius:0!important}
+#hook .l2 i{font-style:normal;color:#fff;font-size:80px;vertical-align:middle}
+.trk{will-change:transform}
+.trk .frame{border:1.5px solid rgba(255,255,255,.55);border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.25),inset 0 0 0 1px rgba(0,0,0,.15);background:rgba(255,255,255,.04);overflow:visible}
+.trk .c{border-color:#fff;border-width:5px;width:30px;height:30px;border-radius:0!important;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+.trk .tl{left:-3px;top:-3px}.trk .tr{right:-3px;top:-3px}.trk .bl{left:-3px;bottom:-3px}.trk .br{right:-3px;bottom:-3px}
 .trk .scan{display:none}
-.trk .tag{background:rgba(15,15,18,.78);color:#fff;font:700 30px Mont;letter-spacing:2px;border-left:6px solid #E60012;border-radius:2px;padding:10px 18px}
+.trk .tag{background:none;padding:0;bottom:calc(100% + 16px);left:-3px;overflow:hidden;border-radius:2px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.trk .tag span{display:block;background:rgba(14,14,16,.86);color:#fff;font:700 30px Mont;letter-spacing:2.5px;padding:11px 20px 11px 16px;border-left:6px solid #E60012}
+.trk .tag::after{content:"";position:absolute;left:0;top:100%;width:2px;height:16px;background:rgba(255,255,255,.8)}
 .trk.no .tag,.trk.urb .tag{background:rgba(15,15,18,.78);color:#fff}
 .trk.no .frame,.trk.urb .frame{border-color:rgba(255,255,255,.7);box-shadow:none}.trk.no .c,.trk.urb .c{border-color:#fff}
-.trk.urb .tag{border-left-color:#3BA4FF}
-.lbl{box-shadow:none;border-radius:0;background:linear-gradient(90deg,rgba(0,0,0,.6) 70%,transparent);padding:0 60px 0 18px;margin-left:-18px}.lbl .k{background:none;font:400 64px Anton;color:#FF2A3A;padding-left:0}
+.trk.urb .tag span{border-left-color:#3BA4FF}.trk.no .tag span{border-left-color:#9A9A9A}
+.lbl{box-shadow:0 8px 24px rgba(0,0,0,.3);border-radius:2px;background:rgba(14,14,16,.82);padding:0 8px 0 18px;margin-left:0}.lbl .k{background:none;font:400 60px Anton;color:#FF6B75;padding-left:0}
 .lbl .t{background:none;color:#fff;font:700 40px Mont;letter-spacing:3px;text-shadow:0 2px 10px #000;border-left:2px solid rgba(255,255,255,.6)}
-.lbl .n{background:none;color:rgba(255,255,255,.7)}
-#chip{background:rgba(0,0,0,.45);border:0;border-radius:0;font:600 28px Mont;letter-spacing:3px;text-shadow:0 2px 8px #000}#chip b{color:#E60012}
+.lbl .n{background:none;color:rgba(255,255,255,.85)}
+#chip{background:rgba(14,14,16,.82);border:0;border-radius:0;font:600 28px Mont;letter-spacing:3px;text-shadow:0 2px 8px #000}#chip b{color:#FF8A92}
 #same{font-size:96px;-webkit-text-stroke:0;text-shadow:0 6px 30px rgba(0,0,0,.7)}#same em{color:#fff;border-bottom:8px solid #E60012}
 #end .card{background:rgba(255,255,255,.94);border:0;border-radius:6px}#end h2{color:#111}#end h2 em{color:#E60012}
 #end .row{color:#111}#end .ic{background:#111;color:#fff}#end .row2 .ic{background:#E60012;color:#fff}
-#end .cta .q{-webkit-text-stroke:0;text-shadow:0 6px 30px #000}#end .cta .q .u{color:#fff}#end .cta .q .x{color:#E60012}
+#end .cta .q{-webkit-text-stroke:0;text-shadow:0 6px 30px #000}#end .cta .q .u{color:#fff}#end .cta .q .x{color:#FF6B75}
+.tagx{position:absolute;left:0;top:0;overflow:hidden;border-radius:2px;box-shadow:0 8px 24px rgba(0,0,0,.35);white-space:nowrap}
+.tagx span{display:block;background:rgba(14,14,16,.86);color:#fff;font:700 30px/30px Mont;letter-spacing:2.5px;padding:11px 20px 11px 16px;border-left:6px solid #E60012}
+.tagx.urb span{border-left-color:#3BA4FF}.tagx.no span{border-left-color:#9A9A9A}
+#hook{left:120px;width:768px;top:420px}
+#chip{left:120px;top:296px}
+.lbl{left:120px;top:356px}
+.cap{left:120px;width:660px;top:1060px;height:186px;align-items:flex-end}
+.capin{font-size:54px}
+#same{left:120px;width:768px;top:560px;font-size:90px}
+#end .card{left:120px;width:768px;top:300px;padding:36px 36px 32px}
+#end h2{font-size:62px}#end .row{font-size:38px;margin-top:22px}#end .ic{flex-basis:56px;height:56px;font-size:32px}
+#end .cta{left:120px;width:660px;top:850px}
+#end .cta .q{font-size:62px}
+#end .cta .s{font-size:24px;margin-top:22px;padding:12px 24px}
+#end .cta .s .plus{width:36px;height:36px;font-size:30px}
+#end .cta .s2{font-size:28px;margin-top:12px}
 """}[THEME]
 H=f'''<!doctype html>
 <html lang="ms" data-resolution="portrait">
@@ -204,6 +254,7 @@ html,body{{width:1080px;height:1920px;overflow:hidden;background:#000}}
   </div>
   <div id="hook" class="clip" data-start="0" data-duration="3.4">{HOOK}</div>
   <div id="chip" class="clip" data-start="3.4" data-duration="{VID-3.4:.3f}"><b>EP 1</b> · Faridah Mitsubishi Perak</div>
+  {"".join(tag_html)}
   {"".join(lbl_html)}
   <div id="same" class="clip" data-start="{same:.3f}" data-duration="{VID-same:.3f}">YANG LAIN?<br/><em>SEMUA SAMA!</em></div>
   {"".join(cap_html)}

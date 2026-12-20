@@ -10,3 +10,9 @@ Aliran kerja yang menghasilkan `episod/EP1_preview_hyperframes.mp4`:
 5. Render: `cd episod/ep1_hyperframes && npx hyperframes@0.10.57 render -o EP1.mp4 -q standard`
 
 Zon selamat TikTok (1080×1920) yang dipatuhi: atas 210px, bawah 480px, kanan 120px dibiarkan kosong daripada teks.
+
+## Konsep C (dipilih): tracking licin
+- `track2.py`: tracking optical flow (Lucas-Kanade + transformasi tegar RANSAC), lebih stabil daripada CSRT → `tracks2.json`
+- `smooth.py`: licinkan kedudukan (Gaussian σ=2.5 bingkai) dan saiz (σ=10) → `tracks_s.json`
+- `python3 gen.py c` jana `episod/ep1_hyperframes_konsepC/index.html`. Label kotak diletak berasingan dan dihadkan dalam zon selamat TikTok HyperFrames (y 288–1248, x 120–888; x ≤780 bawah y 840).
+- Render: gantikan symlink `assets` dengan salinan sebenar dahulu (server render tak ikut symlink).
