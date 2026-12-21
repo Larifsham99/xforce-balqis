@@ -8,9 +8,9 @@ K=1.5; FPS=30000/1001
 starts=[];acc=0
 for a,b,v in SEG: starts.append(acc); acc+=b-a
 CH=[c[3] for c in C]; FA=[c[4] for c in C]
-FA[5]="spoiler"; FA[0]=FA[1]="intro"
+SPI=[i for i,c in enumerate(C) if abs(c[2]-30.15)<0.01][0]; FA[SPI]="spoiler"; FA[0]=FA[1]="intro"
 ZM=[([1.0,1.07][i%2],921.6) for i in range(len(SEG))]
-ZM[2]=(1.2,1920.0); ZM[3]=(1.0,921.6); ZM[5]=(1.0,921.6)
+ZM[2]=(1.2,1920.0); ZM[3]=(1.0,921.6); ZM[SPI]=(1.0,921.6)
 VID=round(acc,3); END=6.0; TOTAL=round(VID+END,2)
 def v2o(t):
   for s,(a,b,v) in zip(starts,SEG):
@@ -102,7 +102,6 @@ for n,(ch,s,e) in enumerate(spans("ch",CH)):
 Y,N="✔","✖"
 FACT={"intro":("2 VARIAN · WARNA SAMA","Spek asas","High spec",None),
  "xforce":("TULISAN XFORCE DEPAN",N+" Kosong",Y+" Ada",False),
- "bodykit":("BODY KIT & SPOILER",N+" Tiada (boleh tambah)",Y+" Ada",False),
  "seat1":("SEAT KULIT · BUCKET",Y+" Ada",Y+" Ada",True),
  "seat2":("WARNA SEAT","Full black","2 tone",False),
  "meter":("METER","Semi digital (jarum analog)","Fully digital",False),
@@ -170,7 +169,7 @@ tlj.append(f'tl.to("#end .cta .s",{{scale:1.05,duration:0.45,yoyo:true,repeat:7,
 sfx.append(("whoosh",VID)); sfx.append(("ding",VID+1.6))
 SFXD={"pop":(0.12,0.4),"whoosh":(0.45,0.3),"ding":(0.5,0.35)}
 sfx_html="\n".join(f'<audio id="sfx{i}" class="clip" src="assets/{k}.wav" data-start="{t:.3f}" data-duration="{SFXD[k][0]}" data-volume="{SFXD[k][1]}"></audio>' for i,(k,t) in enumerate(sorted(sfx,key=lambda x:x[1])))
-DIFF=["Tulisan Xforce + body kit","Seat 2 tone","Meter fully digital","Skrin 12.3 inci","TPMS","Drive mode","nanoe X","Speaker Yamaha","Dash cam belakang","Dashboard Melange","Adaptive cruise"]
+DIFF=["Tulisan Xforce","Spoiler belakang","Seat 2 tone","Meter fully digital","Skrin 12.3 inci","TPMS","Drive mode","nanoe X","Speaker Yamaha","Dash cam belakang","Dashboard Melange","Adaptive cruise"]
 CSS=open(SP+"style.css").read()
 H=f'''<!doctype html>
 <html lang="ms" data-resolution="portrait">
